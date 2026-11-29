@@ -1,0 +1,17 @@
+# Build directories
+playground/build/*
+
+# Finder & metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+__MACOSX/
+Icon?
+
+# Resource forks & volume files
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
+.DocumentRevisions-V100
+.TemporaryItems
