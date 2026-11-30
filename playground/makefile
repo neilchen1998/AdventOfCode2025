@@ -1,5 +1,5 @@
 CXX = clang++
-CXXFLAGS = -std=c++20 -O2
+CXXFLAGS = -std=c++20 -O2 -Wall -Wextra -Wpedantic -fsanitize=address,undefined
 
 # fmt
 FMT_PREFIX = $(shell brew --prefix fmt)
