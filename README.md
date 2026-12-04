@@ -1,4 +1,4 @@
-# Advent of Code
+# Advent of Code 2025
 
 ## How to Download Inputs
 
@@ -15,7 +15,7 @@ export AOC_SESSION="<session_cookie>"
 ```sh
 curl -sS --fail \
   -H "Cookie: session=${AOC_SESSION}" \
-  "https://adventofcode.com/<year>/day/1/input" \
+  "https://adventofcode.com/2025/day/1/input" \
   -o day01.txt
 ```
 
