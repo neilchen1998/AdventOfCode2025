@@ -35,15 +35,6 @@ struct Position
     Position(size_t x, size_t y) : x(x), y(y)
     {
     }
-
-    size_t distanceSquare(const Position& other) const
-    {
-        const auto dx = static_cast<std::int64_t>(other.x) - static_cast<std::int64_t>(x);
-
-        const auto dy = static_cast<std::int64_t>(other.y) - static_cast<std::int64_t>(y);
-
-        return dx * dx + dy * dy;
-    }
 };
 
 template <>
@@ -73,7 +64,7 @@ std::vector<Position> GetAllPositions(std::istream& input)
     std::vector<Position> pts;
     char comma = ',';
     size_t x, y;
-    while (input >> y >> comma >> x)
+    while (input >> x >> comma >> y)
     {
         pts.emplace_back(x, y);
     }
@@ -109,26 +100,87 @@ std::uint64_t SolvePartOne(std::istream& input)
     return ret;
 }
 
-std::pair<std::vector<size_t>, std::vector<size_t>> CoordinateCompression(const std::vector<Position>& pts)
+bool IsInsidePolygon(const std::vector<Position>& vertices, const Position& p)
 {
-    std::unordered_set<size_t> xs;
-    std::unordered_set<size_t> ys;
+    bool isInside = false;
 
-    for (const auto& [x, y] : pts)
+    const size_t N = vertices.size();
+
+    // Loop through the entire vertices by grabbing two vertices
+    for (size_t i = 0; i < N; ++i)
     {
-        xs.insert(x);
-        xs.insert(x + 1);
-        ys.insert(y);
-        ys.insert(y + 1);
+        Position v1 = vertices[i];
+        Position v2 = vertices[(i + 1) % N];
+
+        // Check if the point is on a vertical boundary (between two vertices)
+        // and the y position of the point is within the two vertices
+        if (v1.x == v2.x && p.x == v1.x && p.y >= std::min(v1.y, v2.y) && p.y <= std::max(v1.y, v2.y))
+        {
+            return true;
+        }
+
+        // Check if the point is on a vehorizontalrtical boundary
+        // and the x position of the point is within the two vertices
+        if (v1.y == v2.y && p.y == v1.y && p.x >= std::min(v1.x, v2.x) && p.x <= std::max(v1.x, v2.x))
+        {
+            return true;
+        }
+
+        // We use ray casting method to determine if a point is outside or insider the polygon
+        // by drawing a horizontal line and see how many time this ray crosses the vertices (a vertical line does the job as well)
+        // if the ray crosses the vertices an even number of times, that means the point is not within the polygon
+        // (the ray enters in and exits the polygon)
+        // However, if the ray enters the polygon but never goes out, that means the point is within the polygon
+        if (v1.x == v2.x && p.x < v1.x && p.y >= std::min(v1.y, v2.y) && p.y < std::max(v1.y, v2.y))
+        {
+            // Flip the boolean flag
+            isInside = !isInside;
+        }
     }
 
-    std::vector<size_t> retXs {xs.begin(), xs.end()};
-    std::vector<size_t> retYs {ys.begin(), ys.end()};
+    return isInside;
+}
 
-    std::sort(retXs.begin(), retXs.end());
-    std::sort(retYs.begin(), retYs.end());
+bool IsValidRectangle(const std::vector<Position>& vertices, const Position& a, const Position& b)
+{
+    const auto [minX, maxX] = std::minmax(a.x, b.x);
+    const auto [minY, maxY] = std::minmax(a.y, b.y);
 
-    return {retXs, retYs};
+    // Construct the four vertices in CCW
+    const std::array<Position, 4> corners {Position{minX, minY}, Position{minX, maxY}, Position{maxX, maxY}, Position{maxX, minY}};
+
+    // Those four vertices need all to be within the polygon
+    for (const Position& corner : corners)
+    {
+        if (!IsInsidePolygon(vertices, corner))
+        {
+            return false;
+        }
+    }
+
+    const size_t N = vertices.size();
+
+    // Check if any vertex of the polygon cross the interior of the rectangle
+    // if so, then this rectangle is invalid
+    for (size_t i = 0; i < N; ++i)
+    {
+        Position v1 = vertices[i];
+        Position v2 = vertices[(i + 1) % N];
+
+        // Vertical line
+        if (v1.x == v2.x && v1.x >= minX && v1.x <= maxX && std::min(v1.y, v2.y) < minY && std::max(v1.y, v2.y) >= maxY)
+        {
+            return false;
+        }
+
+        // Horizontal line
+        if (v1.y == v2.y && v1.y >= minY && v1.x <= maxY && std::min(v1.x, v2.x) < minX && std::max(v1.x, v2.x) >= maxX)
+        {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 std::uint64_t SolvePartTwo(std::istream& input)
@@ -137,17 +189,19 @@ std::uint64_t SolvePartTwo(std::istream& input)
 
     std::vector<Position> pts = GetAllPositions(input);
 
-    auto [xs, ys] = CoordinateCompression(pts);
-
     const size_t N = pts.size();
 
-    for (size_t i = 0; i < (N - 1); ++i)
+    for (size_t i = 0; i < N; i++)
     {
-        for (size_t j = i + 1; j < N; ++j)
+        for (size_t j = i + 1; j < N; j++)
         {
-            uint64_t curVal = FindRectangleArea(pts[i], pts[j]);
+            uint64_t area = FindRectangleArea(pts[i], pts[j]);
 
-            ret = std::max(curVal, ret);
+            // Check if the supposed area is larger than the current before checking its validity
+            if (area > ret && IsValidRectangle(pts, pts[i], pts[j]))
+            {
+                ret = area;
+            }
         }
     }
 
